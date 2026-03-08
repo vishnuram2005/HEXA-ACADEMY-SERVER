@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum ModuleType {
+  VIDEO
+  TEXT
+  QUIZ
+  PUZZLE
+  SIMULATION
+}
+
+// ─── User ────────────────────────────────────────────────
+
+model User {
+  id         Int      @id @default(autoincrement())
+  firebaseUid String  @unique
+  name       String
+  email      String   @unique
+  username       String?  @unique
+  role       Role     @default(STUDENT)
+  xp         Int      @default(0)
+  level      Int      @default(1)
+  title      String   @default("Newcomer")
+  avatarUrl      String?
+  dob            DateTime?
+  grade          String?
+  school         String?
+  department     String?
+  specialization String?
+  bio            String?
+  links          Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  enrollments     Enrollment[]
+  memberships     ClassroomMember[]
+  progress        Progress[]
+  achievements    UserAchievement[]
+  classrooms      Classroom[]      @relation("TeacherClassrooms")
+  classroomPosts  ClassroomPost[]  @relation("PostAuthor")
+}
+
+// ─── Course ──────────────────────────────────────────────
+
+model Course {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  subject     String
+  grade       Int
+  createdBy   Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  modules     Module[]
+  enrollments Enrollment[]
+  classrooms  Classroom[]
+}
+
+model Module {
+  id        Int        @id @default(autoincrement())
+  courseId   Int
+  title     String
+  type      ModuleType
+  content   Json
+  xpReward  Int        @default(10)
+  orderIndex Int       @default(0)
+  createdAt DateTime   @default(now())
+
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress  Progress[]
+}
+
+// ─── Enrollment ──────────────────────────────────────────
+
+model Enrollment {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  courseId   Int
+  enrolledAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+// ─── Classroom ───────────────────────────────────────────
+
+model Classroom {
+  id           Int      @id @default(autoincrement())
+  name         String
+  code         String   @unique
+  teacherId    Int
+  courseId     Int?
+  customCourse String?
+  createdAt    DateTime @default(now())
+
+  teacher User              @relation("TeacherClassrooms", fields: [teacherId], references: [id])
+  course  Course?           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  members ClassroomMember[]
+  posts   ClassroomPost[]
+}
+
+model ClassroomMember {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  classroomId Int
+  joinedAt    DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, classroomId])
+}
+
+model ClassroomPost {
+  id          Int      @id @default(autoincrement())
+  classroomId Int
+  authorId    Int
+  content     String
+  attachments Json?
+  createdAt   DateTime @default(now())
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  author    User      @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+// ─── Progress & Gamification ─────────────────────────────
+
+model Progress {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  moduleId  Int
+  score     Float?
+  completed Boolean  @default(false)
+  xpEarned  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+}
+
+model Achievement {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String
+  icon        String?
+  criteria    Json
+
+  users UserAchievement[]
+}
+
+model UserAchievement {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  achievementId Int
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+// ─── Verification & Security ─────────────────────────────
+
+model Otp {
+  id        Int      @id @default(autoincrement())
+  email     String
+  code      String
+  expiresAt DateTime
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
