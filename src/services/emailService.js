@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const AppError = require('../utils/AppError');
 
 class EmailService {
     constructor() {
@@ -8,6 +9,8 @@ class EmailService {
                 user: process.env.SMTP_USER,
                 pass: process.env.SMTP_PASS,
             },
+            connectionTimeout: 10000, // 10s timeout
+            greetingTimeout: 5000,    // 5s timeout
         });
     }
 
@@ -47,7 +50,8 @@ class EmailService {
             await this.transporter.sendMail(mailOptions);
         } catch (error) {
             console.error('Error sending OTP email:', error);
-            throw new Error('Failed to send verification email. Check SMTP settings.');
+            // Throw AppError so it passes through the production error handler with its message
+            throw new AppError('Failed to send verification email. Check your SMTP settings and ensure your password is a valid Google App Password.', 500);
         }
     }
 }
