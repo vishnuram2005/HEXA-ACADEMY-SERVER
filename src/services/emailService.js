@@ -21,7 +21,7 @@ class EmailService {
             if (error) {
                 console.error('❌ SMTP Connection Error:', error.message);
                 if (error.code === 'ETIMEDOUT') {
-                    console.error('   Hint: The connection timed out. This usually means the port (465) is blocked by your provider.');
+                    console.error('   Hint: The connection timed out. This usually means the port (587) is blocked by your provider (Railway).');
                 }
             } else {
                 console.log('✅ SMTP Server is ready to take our messages');
