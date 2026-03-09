@@ -12,12 +12,12 @@ if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     process.exit(1);
 }
 
-console.log(`🔍 Testing SMTP connection to smtp.gmail.com:465 for ${process.env.SMTP_USER}...`);
+console.log(`🔍 Testing SMTP connection to smtp.gmail.com:587 for ${process.env.SMTP_USER}...`);
 
 const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
+    port: 587,
+    secure: false,
     auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
