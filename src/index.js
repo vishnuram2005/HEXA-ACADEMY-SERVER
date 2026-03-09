@@ -172,6 +172,16 @@ app.get('/health', (req, res) => {
     res.json({ success: true, message: 'HexaAcademy API is running', timestamp: new Date() });
 });
 
+// Root route - redirect to health or show welcome
+app.get('/', (req, res) => {
+    res.json({
+        success: true,
+        message: 'Welcome to HexaAcademy API',
+        docs: '/api-docs', // placeholder for future docs
+        health: '/health'
+    });
+});
+
 // 404 handler
 app.use((req, res) => {
     res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` });

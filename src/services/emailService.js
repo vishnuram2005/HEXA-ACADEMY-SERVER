@@ -4,13 +4,27 @@ const AppError = require('../utils/AppError');
 class EmailService {
     constructor() {
         this.transporter = nodemailer.createTransport({
-            service: 'gmail',
+            host: 'smtp.gmail.com',
+            port: 465,
+            secure: true, // Use SSL
             auth: {
                 user: process.env.SMTP_USER,
                 pass: process.env.SMTP_PASS,
             },
             connectionTimeout: 10000, // 10s timeout
             greetingTimeout: 5000,    // 5s timeout
+        });
+
+        // Verify connection configuration on startup
+        this.transporter.verify((error, success) => {
+            if (error) {
+                console.error('❌ SMTP Connection Error:', error.message);
+                if (error.code === 'ETIMEDOUT') {
+                    console.error('   Hint: The connection timed out. This usually means the port (465) is blocked by your provider.');
+                }
+            } else {
+                console.log('✅ SMTP Server is ready to take our messages');
+            }
         });
     }
 
@@ -49,9 +63,13 @@ class EmailService {
         try {
             await this.transporter.sendMail(mailOptions);
         } catch (error) {
-            console.error('Error sending OTP email:', error);
-            // Throw AppError so it passes through the production error handler with its message
-            throw new AppError('Failed to send verification email. Check your SMTP settings and ensure your password is a valid Google App Password.', 500);
+            console.error('❌ Error sending OTP email:', {
+                code: error.code,
+                command: error.command,
+                message: error.message
+            });
+            // Throw AppError so it passes through the production error handler
+            throw new AppError(`Failed to send verification email (${error.code || 'UNKNOWN_ERROR'}). Please try again later.`, 500);
         }
     }
 }
