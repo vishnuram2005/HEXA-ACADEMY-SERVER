@@ -1,45 +1,41 @@
 /**
- * Standalone script to test SMTP connection in any environment.
+ * Standalone script to test Resend API connection.
  * Run with: node server/scripts/testEmail.js <target_email>
  */
 require('dotenv').config();
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 
-const email = process.argv[2] || process.env.SMTP_USER;
+const email = process.argv[2] || 'delivered@resend.dev';
+const apiKey = process.env.RESEND_API_KEY;
 
-if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.error('❌ Error: SMTP_USER or SMTP_PASS not found in environment.');
+if (!apiKey) {
+    console.error('❌ Error: RESEND_API_KEY not found in environment.');
     process.exit(1);
 }
 
-console.log(`🔍 Testing SMTP connection to smtp.gmail.com:587 for ${process.env.SMTP_USER}...`);
+const resend = new Resend(apiKey);
 
-const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false,
-    auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-    },
-});
-
-transporter.verify(async (error, success) => {
-    if (error) {
-        console.error('❌ Connection Failed:', error);
-        return;
-    }
-    console.log('✅ Connection Successful! Sending test email...');
+async function testEmail() {
+    console.log(`🔍 Testing Resend connection for account with API Key...`);
 
     try {
-        await transporter.sendMail({
-            from: `"HexaAcademy Test" <${process.env.SMTP_USER}>`,
+        const { data, error } = await resend.emails.send({
+            from: 'HexaAcademy <onboarding@resend.dev>',
             to: email,
-            subject: 'SMTP Production Test',
-            text: 'If you are reading this, your production SMTP configuration is working!',
+            subject: 'Resend Production Test',
+            text: 'If you are reading this, your Resend API configuration is working!',
         });
+
+        if (error) {
+            console.error('❌ Resend API Error:', error);
+            return;
+        }
+
+        console.log(`✅ Success! ID: ${data.id}`);
         console.log(`🚀 Test email sent successfully to ${email}`);
     } catch (err) {
-        console.error('❌ Failed to send test email:', err);
+        console.error('❌ Unexpected error:', err);
     }
-});
+}
+
+testEmail();
