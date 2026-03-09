@@ -7,6 +7,7 @@ class EmailService {
             host: 'smtp.gmail.com',
             port: 587,
             secure: false, // Use STARTTLS
+            family: 4,     // Force IPv4 as cloud hosts often have broken IPv6 routing
             auth: {
                 user: process.env.SMTP_USER,
                 pass: process.env.SMTP_PASS,
